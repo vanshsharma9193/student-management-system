@@ -1,0 +1,401 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AuraGrad - Premium Student Management System</title>
+  <meta name="description" content="A comprehensive, beginner-friendly student performance tracker and management console with dynamic stats and local persistence.">
+  <link rel="stylesheet" href="style.css">
+  <!-- Lucide Icons CDN -->
+  <script src="https://unpkg.com/lucide@latest"></script>
+</head>
+<body>
+
+  <div class="app-container">
+    
+    <!-- MOBILE HAMBURGER BUTTON -->
+    <button class="menu-btn" id="menuToggleBtn" aria-label="Toggle Navigation Menu">
+      <i data-lucide="menu"></i>
+    </button>
+
+    <!-- SIDEBAR NAVIGATION -->
+    <aside class="sidebar" id="sidebarContainer">
+      <div class="logo-container">
+        <div class="logo-icon">
+          <i data-lucide="graduation-cap"></i>
+        </div>
+        <span class="logo-text">AuraGrad</span>
+      </div>
+
+      <nav>
+        <ul class="nav-menu">
+          <li class="nav-item">
+            <span class="nav-link active" id="tab-dashboard" onclick="switchView('dashboard')">
+              <i data-lucide="layout-dashboard"></i>
+              Dashboard
+            </span>
+          </li>
+          <li class="nav-item">
+            <span class="nav-link" id="tab-add" onclick="switchView('add')">
+              <i data-lucide="user-plus"></i>
+              Add Student
+            </span>
+          </li>
+          <li class="nav-item">
+            <span class="nav-link" id="tab-view" onclick="switchView('view')">
+              <i data-lucide="users"></i>
+              Student Directory
+            </span>
+          </li>
+        </ul>
+      </nav>
+
+      <div class="sidebar-footer">
+        <p>AuraGrad v1.0.0</p>
+        <p>&copy; 2026 Admin Portal</p>
+      </div>
+    </aside>
+
+    <!-- MAIN CONTENT WINDOW -->
+    <main class="main-content">
+      
+      <!-- HEADER -->
+      <header>
+        <div class="header-title">
+          <h1 id="pageTitle">Dashboard</h1>
+          <p id="pageSubtitle">Key statistics and performance overview.</p>
+        </div>
+        <div class="header-actions">
+          <button class="btn btn-secondary btn-sm" id="btnExport" title="Download records as JSON">
+            <i data-lucide="download"></i>
+            Export DB
+          </button>
+          <button class="btn btn-secondary btn-sm" id="btnImportTrigger" title="Upload JSON records">
+            <i data-lucide="upload"></i>
+            Import DB
+          </button>
+          <input type="file" id="importFileInput" accept=".json" style="display: none;">
+        </div>
+      </header>
+
+      <!-- =====================================================================
+           DASHBOARD VIEW
+           ===================================================================== -->
+      <section id="view-dashboard" class="view-section active">
+        <!-- Stats Summary Grid -->
+        <div class="dashboard-grid">
+          <div class="glass-card stat-card">
+            <div class="stat-icon blue">
+              <i data-lucide="users"></i>
+            </div>
+            <div class="stat-details">
+              <span class="stat-value" id="stat-total-students">0</span>
+              <span class="stat-label">Total Registered</span>
+            </div>
+          </div>
+          <div class="glass-card stat-card">
+            <div class="stat-icon purple">
+              <i data-lucide="trending-up"></i>
+            </div>
+            <div class="stat-details">
+              <span class="stat-value" id="stat-class-average">0%</span>
+              <span class="stat-label">Class Average Score</span>
+            </div>
+          </div>
+          <div class="glass-card stat-card">
+            <div class="stat-icon green">
+              <i data-lucide="award"></i>
+            </div>
+            <div class="stat-details">
+              <span class="stat-value" id="stat-top-student">N/A</span>
+              <span class="stat-label">Top Performer</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Detailed Dashboard Panels -->
+        <div class="dashboard-charts">
+          <!-- Subject Average Score Progress Bars -->
+          <div class="glass-card chart-card">
+            <h2>Subject Performance</h2>
+            <div class="subject-bars-container" id="subjectStatsContainer">
+              <!-- Rendered Dynamically via JS -->
+            </div>
+          </div>
+
+          <!-- Top Performing Students List -->
+          <div class="glass-card chart-card">
+            <h2>Top Performers</h2>
+            <div class="rankings-list" id="rankingsContainer">
+              <!-- Rendered Dynamically via JS -->
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           ADD STUDENT VIEW
+           ===================================================================== -->
+      <section id="view-add" class="view-section">
+        <form id="addStudentForm" class="glass-card" onsubmit="event.preventDefault(); handleAddStudentSubmit();" novalidate>
+          <div class="form-grid">
+            <!-- Basic Details -->
+            <div>
+              <h2 class="form-column-title">
+                <i data-lucide="user"></i> Basic Information
+              </h2>
+              
+              <div class="form-group">
+                <label for="studentName">Student Full Name</label>
+                <input type="text" id="studentName" class="form-control" placeholder="e.g., Alice Smith" required>
+                <span class="error-message">Student name cannot be empty.</span>
+              </div>
+
+              <div class="form-group">
+                <label for="studentRoll">Roll Number / Registration No</label>
+                <input type="text" id="studentRoll" class="form-control" placeholder="e.g., 2026CS01" required>
+                <span class="error-message" id="rollError">Roll number must be unique and non-empty.</span>
+              </div>
+
+              <div class="form-group">
+                <label for="studentProgram">Academic Program</label>
+                <input type="text" id="studentProgram" class="form-control" placeholder="e.g., B.Tech CSE" required>
+                <span class="error-message">Program field cannot be empty.</span>
+              </div>
+
+              <div class="form-group">
+                <label for="studentContact">Contact Number</label>
+                <input type="tel" id="studentContact" class="form-control" placeholder="e.g., 9876543210" required>
+                <span class="error-message">Contact number must be exactly 10 digits.</span>
+              </div>
+            </div>
+
+            <!-- Subject Marks -->
+            <div>
+              <h2 class="form-column-title">
+                <i data-lucide="book-open"></i> Subject Marks (0 - 100)
+              </h2>
+              
+              <div class="marks-input-grid">
+                <div class="form-group">
+                  <label for="markEnglish">English Marks</label>
+                  <input type="number" id="markEnglish" class="form-control" min="0" max="100" placeholder="0 - 100" required>
+                  <span class="error-message">Must be between 0 and 100.</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="markHindi">Hindi Marks</label>
+                  <input type="number" id="markHindi" class="form-control" min="0" max="100" placeholder="0 - 100" required>
+                  <span class="error-message">Must be between 0 and 100.</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="markPhysics">Physics Marks</label>
+                  <input type="number" id="markPhysics" class="form-control" min="0" max="100" placeholder="0 - 100" required>
+                  <span class="error-message">Must be between 0 and 100.</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="markChemistry">Chemistry Marks</label>
+                  <input type="number" id="markChemistry" class="form-control" min="0" max="100" placeholder="0 - 100" required>
+                  <span class="error-message">Must be between 0 and 100.</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="markBiology">Biology Marks</label>
+                  <input type="number" id="markBiology" class="form-control" min="0" max="100" placeholder="0 - 100" required>
+                  <span class="error-message">Must be between 0 and 100.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <button type="reset" class="btn btn-secondary">
+              <i data-lucide="rotate-ccw"></i> Clear Form
+            </button>
+            <button type="submit" class="btn btn-primary">
+              <i data-lucide="check"></i> Save Student
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <!-- =====================================================================
+           VIEW STUDENTS VIEW (DIRECTORY)
+           ===================================================================== -->
+      <section id="view-view" class="view-section">
+        <div class="glass-card">
+          <!-- Filters & Search Toolbar -->
+          <div class="table-filters">
+            <div class="search-box">
+              <i data-lucide="search"></i>
+              <input type="text" id="tableSearchInput" class="form-control" placeholder="Search by Name or Roll No..." oninput="renderStudentsTable()">
+            </div>
+            
+            <select id="tableProgramFilter" class="form-control filter-select" onchange="renderStudentsTable()">
+              <option value="">All Programs</option>
+              <!-- Populated Dynamically -->
+            </select>
+          </div>
+
+          <!-- Responsive Table Container -->
+          <div class="table-responsive">
+            <table class="students-table">
+              <thead>
+                <tr>
+                  <th>Roll No</th>
+                  <th>Student Name</th>
+                  <th>Program</th>
+                  <th>Contact</th>
+                  <th>English</th>
+                  <th>Hindi</th>
+                  <th>Physics</th>
+                  <th>Chemistry</th>
+                  <th>Biology</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody id="studentsTableBody">
+                <!-- Rendered Dynamically via JS -->
+              </tbody>
+            </table>
+          </div>
+          
+          <!-- Table Empty Placeholder -->
+          <div id="tableEmptyState" class="empty-state" style="display: none;">
+            <i data-lucide="folder-open"></i>
+            <h3>No Records Found</h3>
+            <p id="tableEmptyMessage">No student profiles match your search criteria.</p>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =====================================================================
+       EDIT STUDENT DIALOG / MODAL
+       ===================================================================== -->
+  <div class="modal-overlay" id="editModalOverlay">
+    <div class="modal-card">
+      <div class="modal-header">
+        <span class="modal-title">Edit Student Profile</span>
+        <button class="btn-close" onclick="closeEditModal()">
+          <i data-lucide="x"></i>
+        </button>
+      </div>
+      <form id="editStudentForm" onsubmit="event.preventDefault(); handleEditStudentSubmit();" novalidate>
+        <div class="modal-body">
+          <div class="form-grid">
+            <!-- Basic Details -->
+            <div>
+              <h3 class="form-column-title">
+                <i data-lucide="user"></i> Basic Details
+              </h3>
+              
+              <!-- Hidden Roll No to identify the record -->
+              <input type="hidden" id="editOriginalRoll">
+
+              <div class="form-group">
+                <label for="editStudentName">Student Full Name</label>
+                <input type="text" id="editStudentName" class="form-control" required>
+                <span class="error-message">Student name cannot be empty.</span>
+              </div>
+
+              <div class="form-group">
+                <label>Roll Number (ReadOnly)</label>
+                <input type="text" id="editStudentRollDisplay" class="form-control" disabled style="opacity: 0.7; cursor: not-allowed;">
+              </div>
+
+              <div class="form-group">
+                <label for="editStudentProgram">Academic Program</label>
+                <input type="text" id="editStudentProgram" class="form-control" required>
+                <span class="error-message">Program field cannot be empty.</span>
+              </div>
+
+              <div class="form-group">
+                <label for="editStudentContact">Contact Number</label>
+                <input type="tel" id="editStudentContact" class="form-control" required>
+                <span class="error-message">Contact number must be exactly 10 digits.</span>
+              </div>
+            </div>
+
+            <!-- Subject Marks -->
+            <div>
+              <h3 class="form-column-title">
+                <i data-lucide="book-open"></i> Subject Marks (0 - 100)
+              </h3>
+              
+              <div class="marks-input-grid">
+                <div class="form-group">
+                  <label for="editMarkEnglish">English Marks</label>
+                  <input type="number" id="editMarkEnglish" class="form-control" min="0" max="100" required>
+                  <span class="error-message">Must be between 0 and 100.</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="editMarkHindi">Hindi Marks</label>
+                  <input type="number" id="editMarkHindi" class="form-control" min="0" max="100" required>
+                  <span class="error-message">Must be between 0 and 100.</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="editMarkPhysics">Physics Marks</label>
+                  <input type="number" id="editMarkPhysics" class="form-control" min="0" max="100" required>
+                  <span class="error-message">Must be between 0 and 100.</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="editMarkChemistry">Chemistry Marks</label>
+                  <input type="number" id="editMarkChemistry" class="form-control" min="0" max="100" required>
+                  <span class="error-message">Must be between 0 and 100.</span>
+                </div>
+
+                <div class="form-group">
+                  <label for="editMarkBiology">Biology Marks</label>
+                  <input type="number" id="editMarkBiology" class="form-control" min="0" max="100" required>
+                  <span class="error-message">Must be between 0 and 100.</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-secondary" onclick="closeEditModal()">Cancel</button>
+          <button type="submit" class="btn btn-primary">Update Records</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- =====================================================================
+       DELETE CONFIRMATION DIALOG / MODAL
+       ===================================================================== -->
+  <div class="modal-overlay" id="deleteModalOverlay">
+    <div class="modal-card modal-confirm">
+      <div class="modal-body">
+        <div class="confirm-icon-wrapper">
+          <div class="confirm-icon">
+            <i data-lucide="alert-triangle"></i>
+          </div>
+        </div>
+        <h3 class="confirm-title">Delete Student Record?</h3>
+        <p class="confirm-text">
+          Are you sure you want to remove the record for <strong id="deleteStudentNameText"></strong> (Roll: <span id="deleteStudentRollText"></span>)? This action is permanent and cannot be undone.
+        </p>
+        <div style="display: flex; gap: 0.75rem; justify-content: center;">
+          <button class="btn btn-secondary" onclick="closeDeleteModal()">Cancel</button>
+          <button class="btn btn-danger" id="confirmDeleteBtn">Delete Student</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST NOTIFICATION CONTAINER -->
+  <div class="toast-container" id="toastContainer"></div>
+
+  <!-- Javascript File -->
+  <script src="app.js"></script>
+</body>
+</html>
